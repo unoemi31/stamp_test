@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>旅の記念スタンプ帳｜まち歩き観光スタンプラリー</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- QRコード生成ライブラリ (QRious) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+  <!-- Google Fonts: Shippori Mincho & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Shippori+Mincho:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-washi: #F7F3EB;
+      --color-ai: #1E3A5F;      /* 深い藍色 */
+      --color-shu: #C83E3B;     /* 朱色 */
+      --color-yamabuki: #D99B26;/* 山吹色 */
+      --color-matcha: #4A6B53;  /* 抹茶色 */
+    }
+
+    body {
+      font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+      background-color: var(--bg-washi);
+      /* 和紙・生成りノートの微細な紙テクスチャ風パターン */
+      background-image:
+        radial-gradient(rgba(30, 58, 95, 0.045) 1px, transparent 0),
+        radial-gradient(rgba(217, 155, 38, 0.04) 1px, transparent 0);
+      background-size: 20px 20px;
+      background-position: 0 0, 10px 10px;
+      color: #24292F;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-mincho {
+      font-family: 'Shippori Mincho', serif;
+    }
+
+    /* 旅のしおり風の破線・二重飾り枠 */
+    .passport-card {
+      background-color: #FFFDF9;
+      border: 1.5px solid rgba(30, 58, 95, 0.16);
+      box-shadow: 0 4px 14px rgba(30, 58, 95, 0.06);
+    }
+
+    .shiori-dashed {
+      border: 1.5px dashed rgba(30, 58, 95, 0.28);
+    }
+
+    /* 「ポンッ！」と押し当てるハンコアニメーション */
+    @keyframes stampSlam {
+      0% {
+        transform: scale(2.6) rotate(-24deg);
+        opacity: 0;
+        filter: blur(2px);
+      }
+      55% {
+        transform: scale(0.9) rotate(4deg);
+        opacity: 1;
+        filter: blur(0);
+      }
+      75% {
+        transform: scale(1.06) rotate(-3deg);
+      }
+      100% {
+        transform: scale(1) rotate(-5deg);
+        opacity: 1;
+      }
+    }
+    .animate-stamp-slam {
+      animation: stampSlam 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* インクの波紋（リップル）アニメーション */
+    @keyframes inkRipple {
+      0% {
+        transform: scale(0.75);
+        opacity: 0.85;
+      }
+      100% {
+        transform: scale(1.65);
+        opacity: 0;
+      }
+    }
+    .animate-ink-ripple {
+      animation: inkRipple 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 台紙の微振動アニメーション */
+    @keyframes paperShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-2px, 2px) rotate(-0.4deg); }
+      40% { transform: translate(2px, -1px) rotate(0.4deg); }
+      60% { transform: translate(-1px, 1px) rotate(-0.2deg); }
+      80% { transform: translate(1px, -1px) rotate(0.2deg); }
+    }
+    .animate-paper-shake {
+      animation: paperShake 0.35s ease-in-out;
+    }
+
+    /* 風景印・消印風の二重丸スタンプ */
+    .scenic-stamp {
+      border: 2.5px solid var(--color-shu);
+      color: var(--color-shu);
+      background: radial-gradient(circle, rgba(200, 62, 59, 0.07) 0%, rgba(255, 253, 249, 0.92) 72%);
+      box-shadow: 0 2px 8px rgba(200, 62, 59, 0.16), inset 0 0 0 2px #FFFDF9, inset 0 0 0 3.5px var(--color-shu);
+    }
+
+    /* 記念チケットのミシン目・半円切り欠き */
+    .ticket-notch-left,
+    .ticket-notch-right {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      background-color: rgba(15, 23, 42, 0.78);
+      border-radius: 9999px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10;
+    }
+    .ticket-notch-left { left: -11px; }
+    .ticket-notch-right { right: -11px; }
+
+    /* コンプリート紙吹雪キャンバス */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- コンプリート時紙吹雪用キャンバス -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- 1. アプリ内ブラウザ警告バナー（LINE / Instagram / X 等で開かれた場合に表示） -->
+  <div id="inAppBrowserBanner" class="hidden sticky top-0 z-50 bg-[#C83E3B] text-white shadow-md border-b border-red-900/20">
+    <div class="max-w-md mx-auto px-4 py-3 text-xs sm:text-sm">
+      <div class="flex items-start gap-2.5">
+        <svg class="w-5 h-5 shrink-0 mt-0.5 text-amber-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <div class="flex-1">
+          <p class="font-bold leading-snug">アプリ内ブラウザで開かれています</p>
+          <p class="text-red-100 mt-1 leading-relaxed text-xs">
+            このまま巡るとスタンプ記録が消える可能性があります。画面端のメニューから<strong>Safari または Chrome</strong>で開き直してください。
+          </p>
+          <div class="mt-2 flex items-center gap-2">
+            <button onclick="copyCurrentUrl()" class="bg-[#FFFDF9] text-[#C83E3B] font-bold px-3 py-1.5 rounded-lg text-xs shadow-xs active:scale-95 transition">
+              URLをコピーする
+            </button>
+            <button onclick="dismissInAppBanner()" class="text-red-100 underline text-xs px-2 py-1">
+              閉じる
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ヘッダー：御朱印帳・トラベルパスポート風エンブレム -->
+  <header class="bg-[#1E3A5F] text-[#FFFDF9] border-b-4 border-[#D99B26] sticky top-0 z-30 shadow-md">
+    <div class="max-w-md mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- 旅の紋章・コンパスエンブレムSVG -->
+        <div class="w-11 h-11 rounded-full bg-[#FFFDF9]/10 border border-[#D99B26]/70 flex items-center justify-center shrink-0 relative">
+          <svg class="w-7 h-7 text-[#D99B26]" viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="18" r="15" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/>
+            <circle cx="18" cy="18" r="11" stroke="currentColor" stroke-width="1"/>
+            <!-- 鳥居・山並みと羅針盤モチーフ -->
+            <path d="M9 14H27M11 17H25M14 14V25M22 14V25" stroke="#FFFDF9" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M18 4L19.5 8L18 7L16.5 8L18 4Z" fill="#D99B26"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-bold tracking-[0.16em] text-[#D99B26] uppercase">
+              TOURIST STAMP RALLY
+            </span>
+          </div>
+          <h1 class="font-mincho text-lg sm:text-xl font-extrabold tracking-wider text-white leading-tight">
+            旅の記念スタンプ帳
+          </h1>
+        </div>
+      </div>
+
+      <button onclick="openBackupModal()" class="flex items-center gap-1.5 text-xs font-bold text-[#FFFDF9] bg-white/12 hover:bg-white/20 border border-white/20 px-3 py-2 rounded-xl transition active:scale-95">
+        <svg class="w-4 h-4 text-[#D99B26]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+        </svg>
+        <span>引き継ぎ</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main id="mainContainer" class="flex-1 max-w-md w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- 進捗カード：旅のルートマップ風ステップライン -->
+    <section class="passport-card rounded-2xl p-5 relative overflow-hidden">
+      <!-- 四隅の和風コーナー飾り -->
+      <div class="absolute top-2 left-2 w-3 h-3 border-t-2 border-l-2 border-[#D99B26]/60"></div>
+      <div class="absolute top-2 right-2 w-3 h-3 border-t-2 border-r-2 border-[#D99B26]/60"></div>
+      <div class="absolute bottom-2 left-2 w-3 h-3 border-b-2 border-l-2 border-[#D99B26]/60"></div>
+      <div class="absolute bottom-2 right-2 w-3 h-3 border-b-2 border-r-2 border-[#D99B26]/60"></div>
+
+      <div class="flex items-end justify-between mb-4">
+        <div>
+          <span class="inline-flex items-center gap-1 text-[11px] font-bold text-[#4A6B53] bg-[#4A6B53]/10 px-2.5 py-0.5 rounded-full">
+            <span>●</span> ただいま散策中
+          </span>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <span class="text-xs font-bold text-[#1E3A5F]">獲得スタンプ</span>
+            <span id="collectedCount" class="font-mincho text-3xl font-extrabold text-[#C83E3B]">0</span>
+            <span class="text-sm font-bold text-slate-500">/ <span id="totalCount">6</span> 箇所</span>
+          </div>
+        </div>
+        <div id="statusBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-[#1E3A5F]/10 text-[#1E3A5F]">
+          あと 6 箇所で満願達成
+        </div>
+      </div>
+
+      <!-- 旅のルートマップ（出発地〜6ステップ〜ゴール旗） -->
+      <div class="bg-[#F7F3EB] rounded-xl p-3.5 border border-[#1E3A5F]/10">
+        <div class="flex items-center justify-between text-[10px] font-bold text-[#1E3A5F]/70 mb-2">
+          <span class="flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 text-[#4A6B53]" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/>
+            </svg>
+            出発
+          </span>
+          <span class="text-[#D99B26] font-extrabold tracking-wider">── 散策ルート ──</span>
+          <span class="flex items-center gap-1 text-[#C83E3B]">
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M3 6a3 3 0 013-3h10a1 1 0 01.8 1.6L14.25 8l2.55 3.4A1 1 0 0116 13H6a1 1 0 00-1 1v3a1 1 0 11-2 0V6z"/>
+            </svg>
+            満願ゴール
+          </span>
+        </div>
+
+        <!-- ルートライン＆移動アイコン -->
+        <div class="relative pt-5 pb-1">
+          <!-- 移動する旅人アイコン -->
+          <div id="travelerMarker" class="absolute top-0 -translate-x-1/2 transition-all duration-700 ease-out" style="left: 0%;">
+            <div class="bg-[#1E3A5F] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs flex items-center gap-1 whitespace-nowrap">
+              <svg class="w-3 h-3 text-[#D99B26]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+              <span id="travelerStepText">出発</span>
+            </div>
+          </div>
+
+          <!-- ベース破線 -->
+          <div class="w-full h-2 bg-slate-200/90 rounded-full relative overflow-hidden">
+            <div id="progressBar" class="h-full bg-gradient-to-r from-[#4A6B53] via-[#D99B26] to-[#C83E3B] rounded-full transition-all duration-700 ease-out" style="width: 0%;"></div>
+          </div>
+
+          <!-- 6つのチェックポイントドット -->
+          <div id="routeDots" class="flex justify-between items-center mt-1.5 px-0.5">
+            <!-- JSで生成 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- コンプリート時の特典ボタン（6個達成で表示） -->
+      <div id="rewardBanner" class="hidden mt-4 pt-4 border-t border-dashed border-[#D99B26]/60">
+        <button onclick="openRewardModal()" class="w-full py-3.5 px-4 bg-gradient-to-r from-[#C83E3B] to-[#D99B26] hover:opacity-95 text-white font-black rounded-xl shadow-md shadow-[#C83E3B]/20 flex items-center justify-center gap-2 transition transform active:scale-[0.98]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+          </svg>
+          <span class="font-mincho tracking-wider text-base">観光記念優待チケットを受け取る</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 旅のしおり風 遊び方ガイド -->
+    <section class="passport-card shiori-dashed rounded-2xl p-4 flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-[#1E3A5F] text-[#D99B26] flex items-center justify-center shrink-0 shadow-xs">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </div>
+      <div class="text-xs leading-relaxed">
+        <p class="font-mincho font-bold text-sm text-[#1E3A5F]">御朱印・スタンプの集め方</p>
+        <p class="mt-0.5 text-slate-600">各名所の案内板にあるQRコードを<strong>スマホの標準カメラ</strong>で読み取り、ページを開くと記念印が押されます。</p>
+      </div>
+    </section>
+
+    <!-- スタンプ台紙グリッド（御朱印帳風6枠） -->
+    <section>
+      <div class="flex items-center justify-between mb-3 px-1">
+        <div class="flex items-center gap-2">
+          <span class="w-1.5 h-5 bg-[#C83E3B] rounded-full"></span>
+          <h2 class="font-mincho text-base font-extrabold text-[#1E3A5F]">名所スタンプ台紙（全六景）</h2>
+        </div>
+        <span class="text-[11px] font-medium text-[#4A6B53]">枠をタップで見どころ案内</span>
+      </div>
+      <div id="stampGrid" class="grid grid-cols-2 gap-3.5">
+        <!-- JSで動的に6個の観光スタンプカードを生成 -->
+      </div>
+    </section>
+
+    <!-- テスト・運営用パネル（折りたたみ式・ダミーQRコード一覧＆シミュレーション） -->
+    <section class="pt-4 border-t border-[#1E3A5F]/15">
+      <button onclick="toggleTestPanel()" class="w-full bg-[#1E3A5F]/8 hover:bg-[#1E3A5F]/14 text-[#1E3A5F] font-bold text-xs py-3.5 px-4 rounded-xl flex items-center justify-between transition border border-[#1E3A5F]/15">
+        <span class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-[#1E3A5F]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+          </svg>
+          <span>テスト・運営用：ダミーQRコード一覧＆動作確認</span>
+        </span>
+        <svg id="testPanelArrow" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      <div id="testPanelContent" class="hidden mt-3 passport-card rounded-2xl p-4 space-y-4">
+        <div class="bg-[#F7F3EB] rounded-xl p-3 text-xs text-slate-700 leading-relaxed border border-[#1E3A5F]/10">
+          <p class="font-bold text-[#1E3A5F] mb-1">動作確認用のダミーQRコードです</p>
+          <p>別のスマホの標準カメラでQRコードを読み取るか、「ワンクリック獲得」ボタンで押印アニメーションと進捗保存をテストできます。</p>
+          <p id="previewUrlNote" class="hidden mt-1.5 text-[#C83E3B] font-bold">
+            ※現在プレビュー・ローカル環境のため、他端末からQRを読み取る場合はWebサーバー（HTTPS）に配置してご利用ください。
+          </p>
+        </div>
+
+        <!-- QRコード一覧リスト -->
+        <div id="qrList" class="space-y-3">
+          <!-- JSで生成 -->
+        </div>
+
+        <!-- リセット操作 -->
+        <div class="pt-3 border-t border-slate-200/80 flex items-center justify-between">
+          <span class="text-xs text-slate-500">スタンプ帳を白紙に戻す</span>
+          <button onclick="openResetConfirm()" class="text-xs font-bold text-[#C83E3B] bg-[#C83E3B]/10 hover:bg-[#C83E3B]/20 px-3 py-2 rounded-lg transition">
+            進捗をリセット
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- フッター -->
+  <footer class="max-w-md w-full mx-auto px-4 py-6 text-center text-[11px] text-slate-500">
+    <p class="font-mincho font-bold text-[#1E3A5F]/80">── 旅の思い出を端末に記録 ──</p>
+    <p class="mt-1">ブラウザ内に自動保存されます（シークレットモードはお控えください）</p>
+  </footer>
+
+  <!-- ==================== モーダル群 ==================== -->
+
+  <!-- 1. 観光スポット見どころ＆アクセス案内モーダル -->
+  <div id="spotModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+    <div class="bg-[#FFFDF9] w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl border border-[#D99B26]/40">
+      <!-- モーダル上部和風ヘッダー -->
+      <div class="bg-[#1E3A5F] px-6 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="modalSpotNumber" class="text-xs font-black text-[#1E3A5F] bg-[#D99B26] px-2.5 py-0.5 rounded-full">第一景</span>
+          <span id="modalSpotArea" class="text-xs font-bold text-amber-100">エリア情報</span>
+        </div>
+        <button onclick="closeModal('spotModal')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm transition">✕</button>
+      </div>
+
+      <div class="p-6">
+        <div class="flex items-start gap-3 mb-3">
+          <div id="modalSpotIconBox" class="w-12 h-12 rounded-2xl bg-[#F7F3EB] border border-[#1E3A5F]/15 text-[#1E3A5F] flex items-center justify-center shrink-0">
+            <!-- JSで観光SVGアイコン挿入 -->
+          </div>
+          <div>
+            <h3 id="modalSpotTitle" class="font-mincho text-xl font-extrabold text-[#1E3A5F] leading-snug">スポット名</h3>
+            <p id="modalSpotCatch" class="text-xs font-bold text-[#4A6B53] mt-0.5">キャッチコピー</p>
+          </div>
+        </div>
+        
+        <div class="my-4 p-4 rounded-2xl bg-[#F7F3EB] border border-[#1E3A5F]/10 text-xs sm:text-sm text-slate-700 leading-relaxed" id="modalSpotDesc">
+          スポットの説明文がここに入ります。
+        </div>
+
+        <!-- 観光案内データ（営業時間・おすすめ・アクセス） -->
+        <div class="space-y-2 mb-4 text-xs bg-white rounded-2xl p-3.5 border border-slate-200/80">
+          <div class="flex items-start gap-2">
+            <span class="font-bold text-[#1E3A5F] shrink-0 w-16">営業時間</span>
+            <span id="modalSpotHours" class="text-slate-600">9:00〜17:00</span>
+          </div>
+          <div class="flex items-start gap-2 border-t border-slate-100 pt-2">
+            <span class="font-bold text-[#C83E3B] shrink-0 w-16">見どころ</span>
+            <span id="modalSpotHighlight" class="text-slate-700 font-medium">おすすめポイント</span>
+          </div>
+          <div class="flex items-start gap-2 border-t border-slate-100 pt-2">
+            <span class="font-bold text-[#4A6B53] shrink-0 w-16">アクセス</span>
+            <span id="modalSpotAccess" class="text-slate-600">駅から徒歩5分</span>
+          </div>
+        </div>
+
+        <div id="modalStampStatus" class="mb-4 text-center py-2.5 px-3 rounded-xl text-xs font-bold">
+          <!-- JSでステータス表示 -->
+        </div>
+
+        <button onclick="closeModal('spotModal')" class="w-full py-3 bg-[#1E3A5F] hover:bg-[#162c49] text-white font-bold rounded-xl text-sm transition">
+          スタンプ帳へ戻る
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 引き継ぎコード（バックアップ・復元）モーダル -->
+  <div id="backupModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+    <div class="bg-[#FFFDF9] w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-[#1E3A5F]/20">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-mincho text-lg font-extrabold text-[#1E3A5F]">スタンプ帳の引き継ぎ・復元</h3>
+        <button onclick="closeModal('backupModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed mb-4">
+        ブラウザの履歴を削除した場合や、別のブラウザで開いてしまった時は、以下の「引き継ぎコード」を入力すると現在のスタンプを復元できます。
+      </p>
+
+      <!-- 現在のコード表示 -->
+      <div class="bg-[#F7F3EB] border border-[#D99B26]/50 rounded-2xl p-4 mb-5">
+        <p class="text-[11px] font-bold text-[#1E3A5F] mb-1">現在の引き継ぎコード（控え用）</p>
+        <div class="flex items-center justify-between gap-2">
+          <code id="currentTransferCode" class="text-xl font-black tracking-widest text-[#C83E3B] select-all">SR-00-00</code>
+          <button onclick="copyTransferCode()" class="bg-[#1E3A5F] text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-2xs active:scale-95 transition">
+            コピー
+          </button>
+        </div>
+      </div>
+
+      <!-- コード入力復元 -->
+      <div class="border-t border-slate-200/80 pt-4">
+        <label class="block text-xs font-bold text-[#1E3A5F] mb-1.5">コードを入力してスタンプを復元</label>
+        <div class="flex gap-2">
+          <input type="text" id="restoreCodeInput" placeholder="例: SR-3F-9A" class="flex-1 bg-[#F7F3EB] border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold uppercase tracking-wider focus:outline-none focus:border-[#1E3A5F]" />
+          <button onclick="restoreFromCode()" class="bg-[#4A6B53] hover:opacity-95 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition active:scale-95">
+            復元する
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 観光記念乗車券・優待チケット風 特典引き換えモーダル（コンプリート時） -->
+  <div id="rewardModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#FFFDF9] w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl border-2 border-[#D99B26] relative">
+      
+      <!-- チケット上部（乗車券風ヘッダー） -->
+      <div class="bg-[#1E3A5F] px-6 py-5 text-center text-white relative border-b-2 border-[#D99B26]">
+        <button onclick="closeModal('rewardModal')" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/15 text-white flex items-center justify-center text-sm">✕</button>
+        <div class="inline-flex items-center gap-1.5 bg-[#D99B26] text-[#1E3A5F] text-[10px] font-black px-3 py-0.5 rounded-full tracking-widest mb-1.5">
+          ★ 全六景 満願達成 ★
+        </div>
+        <h3 class="font-mincho text-2xl font-extrabold tracking-widest text-white">観光記念優待券</h3>
+        <p class="text-[11px] text-amber-200/90 tracking-wider mt-0.5">SPECIAL TOURIST PASS & GIFT TICKET</p>
+      </div>
+
+      <!-- チケット中央：リアルタイム時計＆特典内容 -->
+      <div class="p-6 text-center relative">
+        <!-- スクリーンショット不正防止用のリアルタイム秒針時計 -->
+        <div class="bg-[#F7F3EB] border border-[#1E3A5F]/15 rounded-xl py-2 px-3 mb-4 flex items-center justify-between">
+          <span class="text-[10px] font-bold text-[#1E3A5F] flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-[#C83E3B] animate-ping"></span>
+            有効時刻（提示用）
+          </span>
+          <span id="liveClock" class="text-sm font-black font-mono text-[#1E3A5F] tracking-wider">--:--:--</span>
+        </div>
+
+        <!-- 優待内容枠 -->
+        <div class="border-2 border-[#1E3A5F]/20 bg-white rounded-2xl p-4 relative overflow-hidden">
+          <!-- 引き換え済みの場合に浮かび上がる「済」透かし印 -->
+          <div id="ticketUsedWatermark" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+            <div class="w-28 h-28 rounded-full border-4 border-[#C83E3B]/45 text-[#C83E3B]/45 flex flex-col items-center justify-center transform -rotate-12">
+              <span class="font-mincho text-4xl font-extrabold">済</span>
+              <span class="text-[10px] font-black tracking-widest">REDEEMED</span>
+            </div>
+          </div>
+
+          <p class="text-[11px] font-bold text-[#4A6B53] tracking-wider">【 記念品引換内容 】</p>
+          <p class="font-mincho text-lg font-extrabold text-[#1E3A5F] mt-1 leading-snug">
+            限定・ご当地御朱印風ステッカー<br>＆ 銘茶・地サイダー1杯無料
+          </p>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-600 space-y-0.5">
+            <p><strong>引換窓口：</strong>駅前観光案内所 総合カウンター</p>
+            <p class="text-[10px] text-slate-400">券番号：No.2026-8841-JPN</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ミシン目（切り取り線）＋左右の半円ノッチ -->
+      <div class="relative flex items-center justify-center my-1">
+        <div class="ticket-notch-left"></div>
+        <div class="w-full border-t-2 border-dashed border-[#1E3A5F]/30 mx-4"></div>
+        <div class="ticket-notch-right"></div>
+      </div>
+
+      <!-- チケット下部半券：スタッフ確認エリア -->
+      <div class="p-6 pt-4 bg-[#F7F3EB]/70 text-center">
+        <div id="redeemActionArea">
+          <p class="text-[11px] text-[#C83E3B] font-bold mb-2">※切り取り確認のため受付スタッフが操作します</p>
+          <button onclick="confirmRedeem()" class="w-full py-3.5 bg-[#C83E3B] hover:bg-[#b03431] text-white font-bold rounded-xl text-sm shadow-md transition active:scale-95">
+            受付スタッフ確認：もぎり（引換完了）
+          </button>
+        </div>
+
+        <div id="redeemedBadge" class="hidden py-3 px-4 bg-slate-200/90 text-slate-600 rounded-xl font-bold text-xs border border-slate-300">
+          ✓ 本チケットは引き換え済みです（ご利用ありがとうございました）
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. リセット確認モーダル -->
+  <div id="resetConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#FFFDF9] w-full max-w-xs rounded-3xl p-6 shadow-2xl text-center border border-slate-200">
+      <div class="w-12 h-12 rounded-full bg-[#C83E3B]/10 text-[#C83E3B] flex items-center justify-center mx-auto mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+      </div>
+      <h3 class="font-mincho text-base font-extrabold text-[#1E3A5F]">スタンプ帳を初期化しますか？</h3>
+      <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+        これまでに集めたすべてのスタンプと優待チケットの利用状態がリセットされます。
+      </p>
+      <div class="mt-5 flex gap-2">
+        <button onclick="closeModal('resetConfirmModal')" class="flex-1 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl text-xs">
+          キャンセル
+        </button>
+        <button onclick="executeReset()" class="flex-1 py-2.5 bg-[#C83E3B] text-white font-bold rounded-xl text-xs">
+          リセットする
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-2">
+    <div class="bg-[#1E3A5F] text-white border border-[#D99B26]/60 px-5 py-3 rounded-full shadow-xl flex items-center gap-2.5 text-xs font-bold whitespace-nowrap">
+      <span id="toastIcon" class="text-[#D99B26] text-base">●</span>
+      <span id="toastMessage">メッセージ</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ご当地観光スポットのマスターデータ（6箇所）
+     * インラインSVGアイコン・観光案内情報付き
+     */
+    const SPOTS = [
+      {
+        id: 'spot1',
+        number: '01',
+        kanjiNum: '第一景',
+        name: '駅前の観光案内所',
+        shortStampName: '駅前案内所',
+        area: '中央口エリア',
+        catch: '旅のはじまり・散策マップ配布処',
+        desc: 'レトロな木造駅舎のすぐ隣にある旅の出発拠点。季節の花手水と、地元ボランティア手作りの散策マップが旅人を迎えます。',
+        hours: '8:30〜18:00（年中無休）',
+        highlight: '駅舎前の季節の花手水と記念撮影パネル',
+        access: 'JR中央口を出て右手へ徒歩1分',
+        iconSvg: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>`
+      },
+      {
+        id: 'spot2',
+        number: '02',
+        kanjiNum: '第二景',
+        name: 'ふるさと歴史資料館',
+        shortStampName: '歴史資料館',
+        area: '城下町エリア',
+        catch: '江戸の風情残る白壁と赤レンガ',
+        desc: 'かつての城下町の暮らしや古地図、伝統祭りの山車（だし）を展示。中庭の日本庭園では四季折々の紅葉や新緑が楽しめます。',
+        hours: '9:00〜17:00（月曜休館）',
+        highlight: '明治期建築の赤レンガ書庫と中庭の枯山水',
+        access: '観光案内所から城下町通りを北へ徒歩7分',
+        iconSvg: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/></svg>`
+      },
+      {
+        id: 'spot3',
+        number: '03',
+        kanjiNum: '第三景',
+        name: '本町通りの老舗茶房',
+        shortStampName: '老舗茶房',
+        area: '本町商店街',
+        catch: '香り高い宇治抹茶と名物わらび餅',
+        desc: '創業百二十年の町家を改装した甘味処。石臼挽きの抹茶と、湧き水で練り上げた名物わらび餅でほっと一息つけます。',
+        hours: '10:00〜17:30（水曜定休）',
+        highlight: '注文後に練り上げる温かわらび餅と庭園席',
+        access: '本町商店街アーケード中央・赤い暖簾が目印',
+        iconSvg: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zm4-4h8"/></svg>`
+      },
+      {
+        id: 'spot4',
+        number: '04',
+        kanjiNum: '第四景',
+        name: 'みはらし展望公園',
+        shortStampName: 'みはらし公園',
+        area: '高台エリア',
+        catch: '町並みと連なる山々を一望する絶景',
+        desc: '緩やかな石段を登った先にある高台の展望台。瓦屋根の町並みと遠くの山稜が一望でき、夕暮れ時は黄金色に染まります。',
+        hours: '24時間開放（展望東屋あり）',
+        highlight: '展望デッキからの360度パノラマと幸せの鐘',
+        access: '本町通りから坂道を登り徒歩10分',
+        iconSvg: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>`
+      },
+      {
+        id: 'spot5',
+        number: '05',
+        kanjiNum: '第五景',
+        name: '伝統工芸ギャラリー',
+        shortStampName: '工芸ギャラリー',
+        area: '職人通り',
+        catch: '手仕事の温もりに触れる匠の蔵',
+        desc: '地元窯元の陶器や藍染め織物を展示・販売する蔵ギャラリー。週末は旅の記念になる小皿の絵付け体験も開催しています。',
+        hours: '9:30〜17:00（火曜休館）',
+        highlight: '蔵造りの展示空間と限定・藍染め小物',
+        access: '展望公園の東側石段を下りて徒歩5分',
+        iconSvg: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>`
+      },
+      {
+        id: 'spot6',
+        number: '06',
+        kanjiNum: '第六景',
+        name: '湯けむり足湯広場',
+        shortStampName: '湯けむり足湯',
+        area: '温泉街エリア',
+        catch: '旅の締めくくりに源泉かけ流しの癒やし',
+        desc: '檜（ひのき）造りの東屋に設けられた無料足湯。とろみのある美肌の湯が、まち歩きで疲れた足を芯から温めてくれます。',
+        hours: '9:00〜20:00（タオル自販機あり）',
+        highlight: '檜の香る源泉足湯と夜の提灯ライトアップ',
+        access: '職人通りを抜けて温泉街入り口すぐ',
+        iconSvg: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z"/></svg>`
+      }
+    ];
+
+    // 保存用キー定数
+    const STORAGE_KEY = 'stamp_rally_progress_v1';
+    const DB_NAME = 'StampRallyDB';
+    const STORE_NAME = 'progressStore';
+
+    // アプリの状態
+    let appState = {
+      collected: {}, // 例: { spot1: "2026.12.03 10:15", ... }
+      redeemed: false
+    };
+
+    let newlyStampedId = null; // 「ポンッ！」アニメーション対象ID
+    let clockInterval = null;
+
+    /**
+     * 初期化処理
+     */
+    document.addEventListener('DOMContentLoaded', async () => {
+      checkInAppBrowser();
+      await loadProgress();
+      handleUrlStampParam();
+      renderAll();
+      generateDummyQRCodes();
+      startLiveClock();
+    });
+
+    /**
+     * 1. アプリ内ブラウザ（LINE / Instagram / X / Facebook / TikTok 等）の検知
+     */
+    function checkInAppBrowser() {
+      const ua = navigator.userAgent || navigator.vendor || window.opera;
+      const inAppRegex = /(Line|Instagram|FBAN|FBAV|Twitter|MicroMessenger|TikTok|BytedanceWebview)/i;
+      if (inAppRegex.test(ua)) {
+        document.getElementById('inAppBrowserBanner').classList.remove('hidden');
+      }
+    }
+
+    function dismissInAppBanner() {
+      document.getElementById('inAppBrowserBanner').classList.add('hidden');
+    }
+
+    function copyCurrentUrl() {
+      const url = window.location.origin + window.location.pathname;
+      copyTextToClipboard(url, 'URLをコピーしました。SafariやChromeに貼り付けて開いてください');
+    }
+
+    /**
+     * 2. 二重保存（LocalStorage + IndexedDB）によるデータ永続化と自動復旧
+     */
+    function openIndexedDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject('IndexedDB not supported');
+          return;
+        }
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        };
+        request.onsuccess = (e) => resolve(e.target.result);
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function saveProgress() {
+      const jsonStr = JSON.stringify(appState);
+      // 1) LocalStorageへ保存
+      try {
+        localStorage.setItem(STORAGE_KEY, jsonStr);
+      } catch (e) {
+        console.warn('LocalStorage保存エラー:', e);
+      }
+
+      // 2) IndexedDBへ二重保存
+      try {
+        const db = await openIndexedDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(appState, STORAGE_KEY);
+      } catch (e) {
+        console.warn('IndexedDB保存エラー:', e);
+      }
+    }
+
+    async function loadProgress() {
+      let lsData = null;
+      let idbData = null;
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) lsData = JSON.parse(raw);
+      } catch (e) {
+        console.warn('LocalStorage読み込みエラー:', e);
+      }
+
+      try {
+        const db = await openIndexedDB();
+        idbData = await new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get(STORAGE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) {
+        console.warn('IndexedDB読み込みエラー:', e);
+      }
+
+      // 片方が消えていた場合はもう片方から自動復元（マージ）
+      if (lsData && idbData) {
+        appState.collected = { ...(lsData.collected || {}), ...(idbData.collected || {}) };
+        appState.redeemed = Boolean(lsData.redeemed || idbData.redeemed);
+      } else if (lsData) {
+        appState = lsData;
+      } else if (idbData) {
+        appState = idbData;
+      }
+
+      await saveProgress();
+    }
+
+    /**
+     * 3. URLパラメータ（?stamp=spot1〜spot6）によるスタンプ獲得処理
+     */
+    function handleUrlStampParam() {
+      const params = new URLSearchParams(window.location.search);
+      const stampId = params.get('stamp');
+      if (!stampId) return;
+
+      // URLからクエリパラメータを消去（リロード時の再発動防止）
+      const cleanUrl = window.location.origin + window.location.pathname;
+      window.history.replaceState({}, document.title, cleanUrl);
+
+      awardStamp(stampId);
+    }
+
+    async function awardStamp(spotId) {
+      const spot = SPOTS.find(s => s.id === spotId);
+      if (!spot) {
+        showToast('無効なQRコードです', '!');
+        return;
+      }
+
+      if (appState.collected[spotId]) {
+        showToast(`「${spot.name}」は既に押印済みです`, '✓');
+        return;
+      }
+
+      // 風景印風の年月日表記を記録
+      const now = new Date();
+      const timestamp = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+      appState.collected[spotId] = timestamp;
+      newlyStampedId = spotId;
+
+      await saveProgress();
+      renderAll();
+
+      // 台紙全体の微振動演出
+      const mainContainer = document.getElementById('mainContainer');
+      mainContainer.classList.remove('animate-paper-shake');
+      void mainContainer.offsetWidth; // リフロー強制
+      mainContainer.classList.add('animate-paper-shake');
+
+      const totalCollected = Object.keys(appState.collected).length;
+      if (totalCollected === SPOTS.length) {
+        launchConfetti();
+        showToast('祝・全六景満願達成！記念優待券が開放されました', '🎉');
+      } else {
+        showToast(`「${spot.name}」の記念スタンプを押印しました！`, '印');
+      }
+    }
+
+    /**
+     * 4. 画面全体の描画更新（ルートマップ・スタンプ台紙）
+     */
+    function renderAll() {
+      const collectedIds = Object.keys(appState.collected);
+      const count = collectedIds.length;
+      const total = SPOTS.length;
+
+      // カウンター＆旅のルートマップ更新
+      document.getElementById('collectedCount').textContent = count;
+      document.getElementById('totalCount').textContent = total;
+      const percent = Math.round((count / total) * 100);
+      document.getElementById('progressBar').style.width = `${percent}%`;
+
+      // 旅人マーカーの位置調整（端で見切れないようクランプ）
+      const marker = document.getElementById('travelerMarker');
+      const clampedPercent = Math.min(Math.max(percent, 6), 94);
+      marker.style.left = `${clampedPercent}%`;
+      document.getElementById('travelerStepText').textContent =
+        count === 0 ? '出発' : (count === total ? '満願!' : `${count}景目`);
+
+      // ルート上の6つのチェックポイントドット描画
+      const routeDots = document.getElementById('routeDots');
+      routeDots.innerHTML = '';
+      SPOTS.forEach((spot, idx) => {
+        const active = idx < count;
+        const dot = document.createElement('div');
+        dot.className = `w-2.5 h-2.5 rounded-full border transition-colors duration-500 ${
+          active
+            ? 'bg-[#C83E3B] border-[#C83E3B]'
+            : 'bg-[#FFFDF9] border-slate-300'
+        }`;
+        routeDots.appendChild(dot);
+      });
+
+      const badge = document.getElementById('statusBadge');
+      const rewardBanner = document.getElementById('rewardBanner');
+
+      if (count >= total) {
+        badge.textContent = '★ 全六景 満願達成 ★';
+        badge.className = 'text-xs font-black px-3 py-1 rounded-full bg-[#C83E3B] text-white shadow-2xs';
+        rewardBanner.classList.remove('hidden');
+      } else {
+        badge.textContent = `あと ${total - count} 箇所で満願達成`;
+        badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-[#1E3A5F]/10 text-[#1E3A5F]';
+        rewardBanner.classList.add('hidden');
+      }
+
+      // スタンプ台紙カードの描画
+      const grid = document.getElementById('stampGrid');
+      grid.innerHTML = '';
+
+      SPOTS.forEach((spot) => {
+        const isCollected = Boolean(appState.collected[spot.id]);
+        const stampedDate = appState.collected[spot.id];
+        const isNew = newlyStampedId === spot.id;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.onclick = () => openSpotModal(spot.id);
+        card.className = `passport-card text-left rounded-2xl p-3.5 transition flex flex-col justify-between min-h-[178px] relative overflow-hidden active:scale-[0.98] ${
+          isCollected
+            ? 'border-[#C83E3B]/45 bg-[#FFFDF9]'
+            : 'hover:border-[#1E3A5F]/35'
+        }`;
+
+        card.innerHTML = `
+          <!-- カード上部：番号とエリアタグ -->
+          <div class="flex items-center justify-between w-full gap-1">
+            <span class="font-mincho text-[11px] font-extrabold tracking-wider ${isCollected ? 'text-[#C83E3B]' : 'text-[#1E3A5F]'}">
+              ${spot.kanjiNum}
+            </span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full truncate ${
+              isCollected
+                ? 'bg-[#C83E3B]/10 text-[#C83E3B]'
+                : 'bg-[#4A6B53]/10 text-[#4A6B53]'
+            }">
+              ${spot.area}
+            </span>
+          </div>
+
+          <!-- 中央：風景印・消印風二重丸スタンプ または 観光アイコン枠 -->
+          <div class="my-2 flex items-center justify-center flex-1 relative">
+            ${isCollected ? `
+              <!-- 押印直後のインク波紋 -->
+              ${isNew ? `<div class="absolute w-24 h-24 rounded-full border-2 border-[#C83E3B] animate-ink-ripple pointer-events-none"></div>` : ''}
+              
+              <!-- 二重丸の風景印風スタンプ -->
+              <div class="w-24 h-24 rounded-full scenic-stamp flex flex-col items-center justify-center transform -rotate-6 ${isNew ? 'animate-stamp-slam' : ''}">
+                <span class="text-[8px] font-black tracking-[0.2em] border-b border-[#C83E3B]/50 pb-0.5 px-1.5">記念押印</span>
+                <span class="font-mincho text-[13px] font-extrabold leading-tight mt-1 text-center px-1">${spot.shortStampName}</span>
+                <span class="text-[8.5px] font-mono font-bold mt-0.5 pt-0.5 border-t border-[#C83E3B]/50 px-1.5">${stampedDate}</span>
+              </div>
+            ` : `
+              <!-- 未獲得時の透かし観光アイコン枠 -->
+              <div class="w-20 h-20 rounded-full border-2 border-dashed border-[#1E3A5F]/20 bg-[#F7F3EB]/80 flex flex-col items-center justify-center text-[#1E3A5F]/40 gap-0.5">
+                ${spot.iconSvg}
+                <span class="text-[9px] font-bold tracking-wider">未押印</span>
+              </div>
+            `}
+          </div>
+
+          <!-- 下部：スポット名と案内リンク -->
+          <div class="border-t border-dashed border-slate-200 pt-2">
+            <p class="font-mincho text-xs font-extrabold text-[#1E3A5F] line-clamp-1">${spot.name}</p>
+            <div class="flex items-center justify-between mt-0.5">
+              <span class="text-[10px] text-slate-500 truncate">${isCollected ? '押印済・詳細を見る' : '見どころ案内を見る'}</span>
+              <span class="text-[10px] font-bold text-[#D99B26]">›</span>
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+
+      newlyStampedId = null;
+
+      // 引き継ぎコードの更新
+      document.getElementById('currentTransferCode').textContent = generateTransferCode();
+
+      // 特典引き換え状態の反映
+      if (appState.redeemed) {
+        document.getElementById('redeemActionArea').classList.add('hidden');
+        document.getElementById('redeemedBadge').classList.remove('hidden');
+        document.getElementById('ticketUsedWatermark').classList.remove('hidden');
+      } else {
+        document.getElementById('redeemActionArea').classList.remove('hidden');
+        document.getElementById('redeemedBadge').classList.add('hidden');
+        document.getElementById('ticketUsedWatermark').classList.add('hidden');
+      }
+    }
+
+    /**
+     * 5. 引き継ぎコード（ビットマスク＋チェックサム）の生成と復元
+     */
+    function generateTransferCode() {
+      let mask = 0;
+      SPOTS.forEach((spot, idx) => {
+        if (appState.collected[spot.id]) {
+          mask |= (1 << idx);
+        }
+      });
+      const redeemedBit = appState.redeemed ? 1 : 0;
+      const payload = (redeemedBit << 6) | mask;
+      const hexPayload = payload.toString(16).toUpperCase().padStart(2, '0');
+      const checksum = ((payload * 7 + 13) % 256).toString(16).toUpperCase().padStart(2, '0');
+      return `SR-${hexPayload}-${checksum}`;
+    }
+
+    async function restoreFromCode() {
+      const input = document.getElementById('restoreCodeInput').value.trim().toUpperCase();
+      const match = input.match(/^SR-([0-9A-F]{2})-([0-9A-F]{2})$/);
+      if (!match) {
+        showToast('コードの形式が正しくありません（例: SR-3F-9A）', '!');
+        return;
+      }
+
+      const payload = parseInt(match[1], 16);
+      const checksum = parseInt(match[2], 16);
+      const expectedChecksum = (payload * 7 + 13) % 256;
+
+      if (checksum !== expectedChecksum) {
+        showToast('無効な引き継ぎコードです。文字を確認してください', '!');
+        return;
+      }
+
+      const now = new Date();
+      const timestamp = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+      const newCollected = {};
+
+      SPOTS.forEach((spot, idx) => {
+        if ((payload & (1 << idx)) !== 0) {
+          newCollected[spot.id] = appState.collected[spot.id] || timestamp;
+        }
+      });
+
+      appState.collected = newCollected;
+      appState.redeemed = Boolean((payload >> 6) & 1);
+
+      await saveProgress();
+      renderAll();
+      closeModal('backupModal');
+      document.getElementById('restoreCodeInput').value = '';
+      showToast('スタンプ帳の進捗を復元しました！', '✓');
+    }
+
+    function copyTransferCode() {
+      const code = document.getElementById('currentTransferCode').textContent;
+      copyTextToClipboard(code, `引き継ぎコード「${code}」をコピーしました`);
+    }
+
+    /**
+     * 6. テスト・運営用：ダミーQRコードの自動生成
+     */
+    function generateDummyQRCodes() {
+      const qrList = document.getElementById('qrList');
+      qrList.innerHTML = '';
+
+      const baseUrl = window.location.origin + window.location.pathname;
+      if (window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '') {
+        document.getElementById('previewUrlNote').classList.remove('hidden');
+      }
+
+      SPOTS.forEach((spot) => {
+        const targetUrl = `${baseUrl}?stamp=${spot.id}`;
+        const item = document.createElement('div');
+        item.className = 'flex items-center gap-3.5 p-3 rounded-xl border border-[#1E3A5F]/15 bg-[#F7F3EB]/60';
+
+        const canvasId = `qr-canvas-${spot.id}`;
+        item.innerHTML = `
+          <div class="bg-white p-1.5 rounded-lg border border-slate-200 shrink-0 shadow-2xs">
+            <canvas id="${canvasId}" class="w-20 h-20 block"></canvas>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-black text-white bg-[#1E3A5F] px-1.5 py-0.5 rounded">${spot.kanjiNum}</span>
+              <p class="font-mincho text-xs font-extrabold text-[#1E3A5F] truncate">${spot.name}</p>
+            </div>
+            <p class="text-[10px] text-slate-400 truncate mt-1 font-mono">${targetUrl}</p>
+            <div class="mt-2 flex items-center gap-2">
+              <button onclick="awardStamp('${spot.id}')" class="bg-[#C83E3B] hover:opacity-90 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg shadow-2xs transition active:scale-95">
+                デモ用：ワンクリック押印
+              </button>
+            </div>
+          </div>
+        `;
+        qrList.appendChild(item);
+
+        if (window.QRious) {
+          new QRious({
+            element: document.getElementById(canvasId),
+            value: targetUrl,
+            size: 160,
+            level: 'M',
+            foreground: '#1E3A5F'
+          });
+        }
+      });
+    }
+
+    function toggleTestPanel() {
+      const content = document.getElementById('testPanelContent');
+      const arrow = document.getElementById('testPanelArrow');
+      content.classList.toggle('hidden');
+      arrow.classList.toggle('rotate-180');
+    }
+
+    /**
+     * 7. 観光スポット詳細モーダル・特典チケット・リセット処理
+     */
+    function openSpotModal(spotId) {
+      const spot = SPOTS.find(s => s.id === spotId);
+      if (!spot) return;
+
+      const isCollected = Boolean(appState.collected[spot.id]);
+      document.getElementById('modalSpotNumber').textContent = spot.kanjiNum;
+      document.getElementById('modalSpotArea').textContent = spot.area;
+      document.getElementById('modalSpotIconBox').innerHTML = spot.iconSvg;
+      document.getElementById('modalSpotTitle').textContent = spot.name;
+      document.getElementById('modalSpotCatch').textContent = spot.catch;
+      document.getElementById('modalSpotDesc').textContent = spot.desc;
+      document.getElementById('modalSpotHours').textContent = spot.hours;
+      document.getElementById('modalSpotHighlight').textContent = spot.highlight;
+      document.getElementById('modalSpotAccess').textContent = spot.access;
+
+      const statusBox = document.getElementById('modalStampStatus');
+      if (isCollected) {
+        statusBox.textContent = `✓ 記念スタンプ押印済み（${appState.collected[spot.id]}）`;
+        statusBox.className = 'mb-4 text-center py-2.5 px-3 rounded-xl text-xs font-bold bg-[#C83E3B]/10 text-[#C83E3B] border border-[#C83E3B]/30';
+      } else {
+        statusBox.textContent = '現地の案内板にあるQRコードを標準カメラで読み取ると押印されます';
+        statusBox.className = 'mb-4 text-center py-2.5 px-3 rounded-xl text-xs font-bold bg-[#4A6B53]/10 text-[#4A6B53]';
+      }
+
+      document.getElementById('spotModal').classList.remove('hidden');
+    }
+
+    function openBackupModal() {
+      document.getElementById('currentTransferCode').textContent = generateTransferCode();
+      document.getElementById('backupModal').classList.remove('hidden');
+    }
+
+    function openRewardModal() {
+      renderAll();
+      document.getElementById('rewardModal').classList.remove('hidden');
+    }
+
+    async function confirmRedeem() {
+      appState.redeemed = true;
+      await saveProgress();
+      renderAll();
+      showToast('観光記念優待チケットの引き換えが完了しました！', '✓');
+    }
+
+    function openResetConfirm() {
+      document.getElementById('resetConfirmModal').classList.remove('hidden');
+    }
+
+    async function executeReset() {
+      appState = { collected: {}, redeemed: false };
+      await saveProgress();
+      renderAll();
+      closeModal('resetConfirmModal');
+      showToast('スタンプ帳を白紙にリセットしました', '✓');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    /**
+     * 8. コンプリート時の和風カラー紙吹雪アニメーション
+     */
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#C83E3B', '#D99B26', '#1E3A5F', '#4A6B53', '#FFFDF9'];
+      const particles = Array.from({ length: 85 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height * 0.6 - 20,
+        w: Math.random() * 9 + 5,
+        h: Math.random() * 5 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: Math.random() * 3.2 + 2.2,
+        vx: (Math.random() - 0.5) * 2.5,
+        angle: Math.random() * 360,
+        vAngle: (Math.random() - 0.5) * 8
+      }));
+
+      let frame = 0;
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.angle += p.vAngle;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.angle * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+
+        frame++;
+        if (frame < 160) {
+          requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      animate();
+    }
+
+    /**
+     * ユーティリティ（リアルタイム秒針時計・トースト・クリップボード）
+     */
+    function startLiveClock() {
+      const update = () => {
+        const now = new Date();
+        const str = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ` +
+                    `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+        const el = document.getElementById('liveClock');
+        if (el) el.textContent = str;
+      };
+      update();
+      clockInterval = setInterval(update, 1000);
+    }
+
+    let toastTimer = null;
+    function showToast(message, icon = '✓') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = message;
+      document.getElementById('toastIcon').textContent = icon;
+
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 3400);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, '✓');
+      } catch (err) {
+        showToast('コピーに失敗しました', '!');
+      }
+      document.body.removeChild(textarea);
+    }
+  </script>
+</body>
+</html>
