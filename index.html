@@ -11,25 +11,26 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
     :root {
-      /* メインカラー：明るめの青緑（奥大山の澄んだ湧水） */
-      --water-main: #17B3B8;
-      --water-dark: #0E8287;
-      --water-mid: #7AD6DA;
-      --water-soft: #D9F3F4;
-      --water-bg: #EAF7F8;
+      /* メイン：鮮やかな明るい青緑（水） */
+      --water-main: #00A8B5;
+      --water-dark: #007A85;
+      --water-mid: #8EDBE0;
+      --water-light: #C8F2F5;
+      --water-pale: #E8F8FA;
 
-      /* サブカラー：地面をイメージしたベージュ（台紙・アクセント用） */
-      --earth-sub: #EFE6D5;
-      --earth-border: #D8C9AE;
+      /* サブ：大地・砂地のベージュ */
+      --earth-base: #F3EAD8;
+      --earth-line: #DFD1B5;
 
-      /* 自然のアクセント（森・太陽・コーラル） */
-      --forest-green: #2FA36B;
-      --sun-yellow: #F5BE18;
-      --coral-accent: #E86A50;
+      /* ポップな自然アクセント */
+      --forest: #24B467;
+      --sun: #FFCE32;
+      --coral: #FF6347;
 
-      --card-white: #FFFFFF;
-      --text-main: #243334;
-      --text-sub: #586B6C;
+      /* テキスト・白 */
+      --ink: #23383A;
+      --ink-sub: #5A7275;
+      --white: #FFFFFF;
     }
 
     * {
@@ -41,15 +42,15 @@
 
     body {
       font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif;
-      background-color: var(--water-bg);
+      background-color: var(--water-pale);
       background-image:
-        radial-gradient(rgba(23, 179, 184, 0.12) 1.5px, transparent 1.5px),
-        radial-gradient(rgba(122, 214, 218, 0.14) 1.5px, transparent 1.5px);
-      background-size: 32px 32px;
-      background-position: 0 0, 16px 16px;
-      color: var(--text-main);
+        radial-gradient(var(--water-light) 3px, transparent 3px),
+        radial-gradient(var(--water-light) 3px, transparent 3px);
+      background-size: 36px 36px;
+      background-position: 0 0, 18px 18px;
+      color: var(--ink);
       line-height: 1.5;
-      padding-bottom: 32px;
+      padding-bottom: 36px;
     }
 
     /* タイトル専用フォント（DSひかり優先 ＋ ポップ丸ゴシックフォールバック） */
@@ -60,10 +61,11 @@
     /* アプリ内ブラウザ警告バナー */
     #inapp-banner {
       display: none;
-      background: var(--coral-accent);
-      color: #fff;
+      background: var(--coral);
+      color: var(--white);
       padding: 10px 14px;
       font-size: 12px;
+      font-weight: 700;
       position: sticky;
       top: 0;
       z-index: 1000;
@@ -77,130 +79,140 @@
       gap: 10px;
     }
     #inapp-banner button {
-      background: #fff;
-      color: var(--coral-accent);
+      background: var(--sun);
+      color: var(--ink);
       border: none;
       border-radius: 99px;
-      padding: 6px 12px;
-      font-weight: 700;
+      padding: 5px 12px;
+      font-weight: 900;
       font-size: 11px;
       white-space: nowrap;
       cursor: pointer;
     }
 
-    .container {
-      max-width: 520px;
-      margin: 0 auto;
-      padding: 12px 14px;
-    }
-
-    /* ポップなフラットデザイン・ヘッダー（水波＆山並み） */
+    /* 全幅フルブリード・ヘッダー（上・左右マージンなし） */
     header {
-      background: linear-gradient(135deg, #1BC2C7 0%, #139FA4 100%);
-      color: #fff;
-      padding: 14px 16px 26px;
-      border-radius: 20px;
-      margin-bottom: 12px;
+      width: 100%;
+      background: var(--water-main);
+      color: var(--white);
+      padding: 16px 16px 38px;
+      margin: 0 0 12px 0;
       position: relative;
       overflow: hidden;
     }
-    .header-wave {
-      position: absolute;
-      bottom: -1px;
-      left: 0;
-      width: 100%;
-      height: 18px;
-      pointer-events: none;
-    }
-    .header-hills {
-      position: absolute;
-      bottom: 8px;
-      right: -6px;
-      width: 165px;
-      height: 52px;
-      pointer-events: none;
-      opacity: 0.22;
-    }
-    .header-top-row {
+    .header-inner {
+      max-width: 520px;
+      margin: 0 auto;
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
       gap: 8px;
       position: relative;
-      z-index: 1;
+      z-index: 2;
+    }
+    .header-badge-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--sun);
+      color: var(--ink);
+      padding: 2px 12px;
+      border-radius: 99px;
+      margin-bottom: 6px;
     }
     .header-subtitle {
-      display: inline-block;
-      background: #FFFFFF;
-      color: var(--water-dark);
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 900;
-      padding: 2px 11px;
-      border-radius: 99px;
       letter-spacing: 0.08em;
-      margin-bottom: 5px;
     }
     header h1 {
-      font-size: 21px;
+      font-size: 22px;
       line-height: 1.25;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
       font-weight: 900;
     }
     .btn-backup {
       background: rgba(255, 255, 255, 0.22);
-      color: #fff;
-      border: 2px solid rgba(255, 255, 255, 0.7);
+      color: var(--white);
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
       border-radius: 99px;
-      padding: 5px 11px;
+      padding: 5px 12px;
       font-family: inherit;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-backup:active {
+      background: rgba(255, 255, 255, 0.35);
     }
 
-    /* スリム進捗バー（清流イメージ） */
+    /* ヘッダー下部のフラット山・森・波のグラフィック（線なし面構成） */
+    .header-scenery {
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 100%;
+      height: 36px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    /* 進捗バー（線をおさえたフラットカード） */
     .progress-card {
-      background: var(--card-white);
-      border: 2px solid var(--water-mid);
+      background: var(--white);
+      border: 1.5px solid var(--water-mid);
       border-radius: 16px;
-      padding: 10px 14px 12px;
-      margin-bottom: 12px;
+      padding: 11px 14px 13px;
+      margin-bottom: 14px;
     }
     .progress-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 7px;
+      margin-bottom: 8px;
     }
     .progress-label {
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 900;
       color: var(--water-dark);
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 5px;
     }
     .progress-count {
-      font-size: 13px;
+      background: var(--water-pale);
+      color: var(--water-dark);
+      padding: 2px 10px;
+      border-radius: 99px;
+      font-size: 12px;
       font-weight: 900;
-      color: var(--water-main);
     }
     .progress-count span {
-      font-size: 22px;
+      font-size: 19px;
+      color: var(--water-main);
     }
     .route-track {
       position: relative;
-      height: 12px;
-      background: var(--water-soft);
+      height: 14px;
+      background: var(--earth-base);
       border-radius: 99px;
       overflow: visible;
     }
     .route-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, var(--forest-green), var(--water-main));
+      background: var(--water-main);
       border-radius: 99px;
       transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -212,42 +224,41 @@
       transform: translateY(-50%);
       display: flex;
       justify-content: space-between;
-      padding: 0 3px;
+      padding: 0 4px;
       pointer-events: none;
     }
     .route-dot {
       width: 9px;
       height: 9px;
       border-radius: 50%;
-      background: #fff;
-      border: 2px solid var(--water-mid);
-      transition: all 0.3s;
+      background: var(--white);
+      border: 1.5px solid var(--water-mid);
+      transition: transform 0.3s, background 0.3s;
     }
     .route-dot.active {
+      background: var(--sun);
       border-color: var(--water-dark);
-      background: var(--sun-yellow);
       transform: scale(1.25);
     }
 
     /* コンプリート特典バナー */
     #reward-banner {
       display: none;
-      background: var(--forest-green);
-      color: #fff;
+      background: var(--forest);
+      color: var(--white);
       border-radius: 16px;
-      padding: 13px 14px;
-      margin-bottom: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
       text-align: center;
-      border: 3px solid var(--sun-yellow);
     }
     #reward-banner p {
-      font-size: 14px;
+      font-size: 14.5px;
       font-weight: 900;
-      margin-bottom: 8px;
+      margin-bottom: 9px;
     }
     #reward-banner button {
-      background: var(--sun-yellow);
-      color: #243334;
+      background: var(--sun);
+      color: var(--ink);
       border: none;
       border-radius: 99px;
       padding: 8px 22px;
@@ -257,10 +268,10 @@
       cursor: pointer;
     }
 
-    /* スタンプ台紙（大地をイメージしたベージュの台紙ベース） */
+    /* スタンプ台紙（大地ベージュ・枠線を極力弱めたフラット面） */
     .stamp-board {
-      background: var(--earth-sub);
-      border: 2px solid var(--earth-border);
+      background: var(--earth-base);
+      border: 1.5px solid var(--earth-line);
       border-radius: 20px;
       padding: 12px;
     }
@@ -268,57 +279,66 @@
     .stamp-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
+      gap: 11px;
     }
 
     .stamp-card {
-      background: var(--card-white);
-      border: 2px solid transparent;
-      border-radius: 14px;
-      padding: 9px 8px 11px;
+      background: var(--white);
+      border: 1.5px solid transparent;
+      border-radius: 15px;
+      padding: 18px 8px 11px;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
       cursor: pointer;
       position: relative;
-      transition: transform 0.2s, border-color 0.2s, background 0.2s;
+      margin-top: 5px;
+      transition: transform 0.15s, border-color 0.2s, background 0.2s;
       scroll-margin-top: 90px;
     }
     .stamp-card:active {
-      transform: scale(0.97);
+      transform: scale(0.98);
     }
     .stamp-card.collected {
-      border-color: var(--water-main);
-      background: #F7FEFE;
+      background: #F6FEFE;
+      border-color: var(--water-mid);
     }
     .stamp-card.highlight-target {
-      border-color: var(--sun-yellow);
-      box-shadow: 0 0 0 4px rgba(245, 190, 24, 0.38);
+      background: #FFFDF2;
+      box-shadow: 0 0 0 3px var(--sun);
     }
 
+    /* ステッカー風ナンバリングバッジ（線なしの軽快なデザイン） */
     .spot-tag {
-      font-size: 10px;
+      position: absolute;
+      top: -10px;
+      left: 10px;
+      font-size: 10.5px;
       font-weight: 900;
-      color: var(--water-dark);
-      background: var(--water-soft);
+      color: var(--white);
+      background: var(--water-main);
       padding: 2px 10px;
       border-radius: 99px;
-      margin-bottom: 6px;
+      transform: rotate(-2deg);
+      z-index: 4;
+    }
+    .stamp-card.collected .spot-tag {
+      background: var(--forest);
     }
 
     /* 写真＋スタンプの2層レイヤー枠 */
     .stamp-visual-box {
       width: 100%;
       aspect-ratio: 4 / 3;
-      border-radius: 10px;
+      border-radius: 11px;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 0 0 7px;
+      margin: 0 0 8px;
       overflow: hidden;
-      background: var(--water-soft);
+      background: var(--water-light);
     }
 
     /* 第1層：背景スポット写真（未押印時は100%、押印後は不透明度28%に減光） */
@@ -336,11 +356,12 @@
       position: absolute;
       inset: 0;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      color: #fff;
-      font-size: 28px;
+      background: var(--water-main);
+      color: var(--white);
+      font-weight: 900;
+      font-size: 13px;
       opacity: 1;
       transition: opacity 0.5s ease;
       z-index: 1;
@@ -383,13 +404,12 @@
     }
     .custom-stamp-date {
       position: absolute;
-      bottom: -3px;
-      background: #FFFFFF;
-      color: var(--water-dark);
-      border: 1.5px solid var(--water-main);
+      bottom: -4px;
+      background: var(--sun);
+      color: var(--ink);
       font-size: 9px;
       font-weight: 900;
-      padding: 0 6px;
+      padding: 1px 7px;
       border-radius: 99px;
       letter-spacing: 0.02em;
     }
@@ -399,9 +419,9 @@
       width: 84px;
       height: 84px;
       border-radius: 50%;
-      border: 3px solid var(--water-main);
-      color: var(--water-dark);
-      background: #FFFFFF;
+      border: 2.5px solid var(--water-main);
+      color: var(--ink);
+      background: var(--white);
       transform: rotate(-5deg);
       display: flex;
       flex-direction: column;
@@ -411,30 +431,31 @@
       opacity: 1;
     }
     .ink-top {
-      font-size: 8px;
-      letter-spacing: 0.06em;
-      font-weight: 900;
-      color: var(--forest-green);
-      border-bottom: 1.5px solid var(--water-soft);
-      padding-bottom: 1px;
-      margin-bottom: 1px;
-    }
-    .ink-icon {
-      font-size: 20px;
-      line-height: 1.1;
-      margin: 1px 0;
-    }
-    .ink-date {
       font-size: 8.5px;
       font-weight: 900;
-      margin-top: 1px;
-      color: var(--water-main);
+      color: var(--white);
+      background: var(--water-main);
+      padding: 1px 6px;
+      border-radius: 99px;
+      margin-bottom: 3px;
+    }
+    .ink-check {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--forest);
+      line-height: 1.1;
+    }
+    .ink-date {
+      font-size: 9px;
+      font-weight: 900;
+      margin-top: 3px;
+      color: var(--ink);
     }
 
     .spot-name {
       font-size: 12.5px;
       font-weight: 900;
-      color: var(--text-main);
+      color: var(--ink);
       line-height: 1.3;
       min-height: 2.6em;
       display: flex;
@@ -444,11 +465,19 @@
     .spot-hint {
       font-size: 10px;
       font-weight: 700;
-      color: var(--text-sub);
-      margin-top: 3px;
+      color: var(--ink-sub);
+      background: var(--water-pale);
+      padding: 2px 8px;
+      border-radius: 99px;
+      margin-top: 4px;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .stamp-card.collected .spot-hint {
-      color: var(--water-dark);
+      background: #DCF5E7;
+      color: #166E3E;
     }
 
     /* ハンコ押印アニメーション */
@@ -473,10 +502,10 @@
     @keyframes inkRipple {
       0% {
         transform: scale(0.75);
-        opacity: 0.9;
+        opacity: 0.95;
       }
       100% {
-        transform: scale(1.45);
+        transform: scale(1.5);
         opacity: 0;
       }
     }
@@ -506,38 +535,61 @@
       animation: boardShake 0.35s ease-in-out;
     }
 
-    /* 遊び方ガイド（爽やかな水色枠） */
+    /* 遊び方ガイド（淡い境界線のフラットカード） */
     .guide-box {
       margin-top: 14px;
-      background: var(--card-white);
-      border: 2px solid var(--water-mid);
-      border-radius: 16px;
-      padding: 13px 15px;
+      background: var(--white);
+      border: 1.5px solid var(--water-mid);
+      border-radius: 18px;
+      padding: 14px 15px;
       font-size: 12px;
-      color: var(--text-sub);
+      color: var(--ink);
     }
     .guide-box h2 {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 900;
       color: var(--water-dark);
-      margin-bottom: 6px;
-      display: flex;
+      margin-bottom: 10px;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
+      background: var(--water-pale);
+      padding: 3px 12px;
+      border-radius: 99px;
     }
-    .guide-box ol {
-      padding-left: 18px;
+    .guide-steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .guide-box li {
-      margin-bottom: 4px;
+    .guide-steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-weight: 500;
+    }
+    .step-num {
+      background: var(--water-main);
+      color: var(--white);
+      font-size: 11px;
+      font-weight: 900;
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
     }
 
     /* 運営・テスト用アコーディオン */
     details.admin-panel {
       margin-top: 14px;
-      background: var(--water-soft);
-      border: 2px solid var(--water-mid);
-      border-radius: 14px;
+      background: var(--water-light);
+      border: 1.5px solid var(--water-mid);
+      border-radius: 16px;
       padding: 11px 13px;
       font-size: 12px;
     }
@@ -554,7 +606,7 @@
       margin-top: 12px;
     }
     .qr-test-item {
-      background: #fff;
+      background: var(--white);
       border-radius: 12px;
       padding: 10px 8px;
       text-align: center;
@@ -565,17 +617,17 @@
     .qr-test-item .qr-box {
       margin: 6px 0;
       padding: 4px;
-      background: #fff;
+      background: var(--white);
     }
     .btn-sim {
       background: var(--water-main);
-      color: #fff;
+      color: var(--white);
       border: none;
       border-radius: 99px;
       padding: 6px 10px;
       font-family: inherit;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 900;
       cursor: pointer;
       width: 100%;
       margin-top: 4px;
@@ -583,9 +635,9 @@
     .btn-reset {
       margin-top: 12px;
       width: 100%;
-      background: #fff;
-      color: var(--coral-accent);
-      border: 2px solid var(--coral-accent);
+      background: var(--white);
+      color: var(--coral);
+      border: 1.5px solid var(--coral);
       border-radius: 99px;
       padding: 8px;
       font-family: inherit;
@@ -594,15 +646,15 @@
       cursor: pointer;
     }
 
-    /* スタンプラリー標準フッター（主催・問い合わせ・注意事項） */
+    /* スタンプラリー標準フッター */
     footer.app-footer {
-      margin-top: 22px;
-      background: var(--card-white);
-      border: 2px solid var(--water-mid);
+      margin-top: 16px;
+      background: var(--white);
+      border: 1.5px solid var(--water-mid);
       border-radius: 18px;
       padding: 16px;
       font-size: 11.5px;
-      color: var(--text-sub);
+      color: var(--ink-sub);
     }
     .footer-title {
       font-size: 13px;
@@ -611,22 +663,22 @@
       margin-bottom: 8px;
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
     }
     .footer-info-list {
       list-style: none;
       margin-bottom: 12px;
     }
     .footer-info-list li {
-      padding: 4px 0;
-      border-bottom: 1px dashed var(--water-soft);
+      padding: 5px 0;
+      border-bottom: 1px solid var(--water-pale);
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
     }
     .footer-info-list li strong {
-      color: var(--text-main);
-      min-width: 86px;
+      color: var(--ink);
+      min-width: 88px;
     }
     .footer-tel-link {
       color: var(--water-dark);
@@ -634,8 +686,8 @@
       text-decoration: underline;
     }
     .footer-notes {
-      background: var(--water-bg);
-      border-radius: 10px;
+      background: var(--water-pale);
+      border-radius: 12px;
       padding: 10px 12px;
       font-size: 10.5px;
       line-height: 1.55;
@@ -650,8 +702,9 @@
     .footer-copy {
       text-align: center;
       font-size: 10px;
-      color: var(--text-sub);
-      padding-top: 4px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      padding-top: 2px;
     }
 
     /* モーダル共通 */
@@ -659,7 +712,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(24, 42, 44, 0.6);
+      background: rgba(28, 46, 48, 0.55);
       z-index: 2000;
       align-items: center;
       justify-content: center;
@@ -669,22 +722,27 @@
       display: flex;
     }
     .modal-card {
-      background: var(--card-white);
+      background: var(--white);
       border-radius: 20px;
       max-width: 400px;
       width: 100%;
       padding: 20px;
-      border: 3px solid var(--water-main);
+      border: 2px solid var(--water-main);
       position: relative;
     }
     .modal-close {
       position: absolute;
-      top: 10px;
+      top: 12px;
       right: 14px;
-      background: none;
+      background: var(--water-pale);
       border: none;
-      font-size: 24px;
-      color: var(--text-sub);
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--water-dark);
       cursor: pointer;
     }
     .modal-photo {
@@ -692,15 +750,15 @@
       height: 160px;
       object-fit: cover;
       border-radius: 12px;
-      margin: 8px 0 10px;
-      background: var(--water-soft);
+      margin: 10px 0;
+      background: var(--water-light);
     }
 
     /* 優待チケット風デザイン */
     .ticket-box {
-      background: var(--water-bg);
-      border: 2.5px dashed var(--water-main);
-      border-radius: 14px;
+      background: var(--water-pale);
+      border: 2px dashed var(--water-main);
+      border-radius: 16px;
       padding: 16px;
       text-align: center;
       position: relative;
@@ -708,12 +766,12 @@
     }
     .live-clock {
       background: var(--water-dark);
-      color: var(--sun-yellow);
+      color: var(--sun);
       font-family: monospace;
       font-size: 15px;
       font-weight: 700;
-      padding: 7px 10px;
-      border-radius: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
       margin: 10px 0;
       letter-spacing: 0.05em;
     }
@@ -723,9 +781,9 @@
       position: fixed;
       bottom: 20px;
       left: 50%;
-      transform: translateX(-50%) translateY(80px);
+      transform: translateX(-50%) translateY(90px);
       background: var(--water-dark);
-      color: #fff;
+      color: var(--white);
       padding: 10px 18px;
       border-radius: 99px;
       font-size: 13px;
@@ -744,37 +802,52 @@
   <!-- アプリ内ブラウザ警告バナー -->
   <div id="inapp-banner">
     <div class="banner-inner">
-      <span>⚠️ LINE等のアプリ内ブラウザではスタンプが消える場合があります。Safari / Chromeで開いてください。</span>
+      <span>LINE等のアプリ内ブラウザでは記録が消える場合があります。Safari / Chromeで開いてください。</span>
       <button onclick="copyCurrentUrl()">URLコピー</button>
     </div>
   </div>
 
-  <div class="container">
-    <!-- ポップフラット・ヘッダー（明るい青緑＋川波） -->
-    <header>
-      <div class="header-top-row">
-        <div>
+  <!-- 全幅フルブリード・ヘッダー（上・左右マージンなし） -->
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="header-badge-wrap">
+          <svg width="12" height="14" viewBox="0 0 14 16" fill="none">
+            <path d="M7 1C7 1 1 7.2 1 11C1 14.3 3.7 15 7 15C10.3 15 13 14.3 13 11C13 7.2 7 1 7 1Z" fill="#00A8B5"/>
+          </svg>
           <span class="header-subtitle font-title-pop">江府町</span>
-          <h1 class="font-title-pop">水のふるさとスタンプラリー</h1>
         </div>
-        <button class="btn-backup" onclick="openBackupModal()">🔑 引き継ぎ</button>
+        <h1 class="font-title-pop">水のふるさとスタンプラリー</h1>
       </div>
-      <!-- フラットな山並み装飾 -->
-      <svg class="header-hills" viewBox="0 0 200 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M20 60L75 10L130 60H20Z" fill="#FFFFFF"/>
-        <path d="M90 60L145 18L200 60H90Z" fill="#D9F3F4"/>
-      </svg>
-      <!-- 下部の清流ウェーブ装飾 -->
-      <svg class="header-wave" viewBox="0 0 500 24" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M0 12 Q 62.5 0, 125 12 T 250 12 T 375 12 T 500 12 L 500 24 L 0 24 Z" fill="#EAF7F8"/>
-      </svg>
-    </header>
+      <button class="btn-backup" onclick="openBackupModal()">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+          <circle cx="5.5" cy="8" r="3.5" fill="#FFCE32"/>
+          <path d="M9 8H15M12.5 8V11M14.5 8V10.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        引き継ぎ
+      </button>
+    </div>
 
-    <!-- スリム進捗バー -->
+    <!-- フラットな山・森・川の切り絵SVG装飾（線なし） -->
+    <svg class="header-scenery" viewBox="0 0 520 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M295 40 L345 8 L395 40 Z" fill="#24B467"/>
+      <path d="M368 40 L422 4 L476 40 Z" fill="#FFCE32"/>
+      <path d="M435 40 L480 12 L525 40 Z" fill="#24B467"/>
+      <path d="M0 28 Q 43 18, 86 28 T 173 28 T 260 28 T 346 28 T 433 28 T 520 28 L 520 40 L 0 40 Z" fill="#E8F8FA"/>
+    </svg>
+  </header>
+
+  <div class="container">
+    <!-- 進捗バー（清流ゲージ） -->
     <div class="progress-card">
       <div class="progress-top">
-        <span class="progress-label">💧 現在のめぐり進捗</span>
-        <span class="progress-count"><span id="count-num">0</span> / 6 箇所達成</span>
+        <span class="progress-label">
+          <svg width="14" height="16" viewBox="0 0 14 16" fill="none">
+            <path d="M7 1C7 1 1 7.2 1 11C1 14.3 3.7 15 7 15C10.3 15 13 14.3 13 11C13 7.2 7 1 7 1Z" fill="#00A8B5"/>
+          </svg>
+          現在のめぐり進捗
+        </span>
+        <div class="progress-count"><span id="count-num">0</span> / 6 箇所達成</div>
       </div>
       <div class="route-track">
         <div class="route-fill" id="route-fill"></div>
@@ -784,38 +857,48 @@
 
     <!-- コンプリート特典バナー -->
     <div id="reward-banner">
-      <p>🎉 江府町 全6箇所のスタンプを達成しました！</p>
+      <p>江府町 全6箇所のスタンプを達成しました！</p>
       <button onclick="openRewardModal()">記念特典チケットを表示する</button>
     </div>
 
-    <!-- スタンプ台紙（大地をイメージしたベージュ） -->
+    <!-- スタンプ台紙（大地ベージュ） -->
     <main class="stamp-board" id="stamp-board">
       <div class="stamp-grid" id="stamp-grid"></div>
     </main>
 
     <!-- 遊び方ガイド -->
     <section class="guide-box">
-      <h2>🌲 スタンプのあつめかた</h2>
-      <ol>
-        <li>江府町内の各スポットに掲示された<strong>QRコード</strong>をスマホのカメラで読み取ります。</li>
-        <li>ページが開くと該当スポットの写真枠へ移動し、スタンプが押されます。</li>
-        <li>6箇所すべて集めると、素敵な<strong>記念特典チケット</strong>が発行されます！</li>
+      <h2>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <path d="M8 1L13 8H10L14 13H2L6 8H3L8 1Z" fill="#24B467"/>
+        </svg>
+        スタンプのあつめかた
+      </h2>
+      <ol class="guide-steps">
+        <li><span class="step-num">1</span><span>江府町内の各スポットに掲示された<strong>QRコード</strong>をスマホの標準カメラで読み取ります。</span></li>
+        <li><span class="step-num">2</span><span>ページが開くと該当スポットの写真枠へ移動し、スタンプが押されます。</span></li>
+        <li><span class="step-num">3</span><span>6箇所すべて集めると、素敵な<strong>記念特典チケット</strong>が発行されます！</span></li>
       </ol>
     </section>
 
     <!-- 運営・テスト用パネル -->
     <details class="admin-panel" id="admin-panel">
-      <summary>🛠 テスト・プレゼン用：ダミーQRコード＆ワンクリック押印</summary>
-      <p style="margin-top:8px; color:#555;">
+      <summary>テスト・プレゼン用：ダミーQRコード＆ワンクリック押印</summary>
+      <p style="margin-top:8px; color:var(--ink-sub);">
         各スポット専用URL（<code>?stamp=spot1</code> 等）のQRコードです。下のボタンを押すと「自動スクロール→1秒待機→写真減光＆スタンプ押印」をデモ実演できます。
       </p>
       <div class="qr-test-grid" id="qr-test-grid"></div>
-      <button class="btn-reset" onclick="resetAllStamps()">⚠️ スタンプ記録をすべてリセット</button>
+      <button class="btn-reset" onclick="resetAllStamps()">スタンプ記録をすべてリセット</button>
     </details>
 
     <!-- スタンプラリー標準フッター -->
     <footer class="app-footer">
-      <div class="footer-title">💧 開催概要・お問い合わせ</div>
+      <div class="footer-title">
+        <svg width="13" height="15" viewBox="0 0 14 16" fill="none">
+          <path d="M7 1C7 1 1 7.2 1 11C1 14.3 3.7 15 7 15C10.3 15 13 14.3 13 11C13 7.2 7 1 7 1Z" fill="#00A8B5"/>
+        </svg>
+        開催概要・お問い合わせ
+      </div>
       <ul class="footer-info-list">
         <li><strong>主催・運営</strong><span>江府町観光協会（鳥取県日野郡江府町）</span></li>
         <li><strong>参加費</strong><span>無料（通信料・施設入館料等は各自ご負担ください）</span></li>
@@ -831,18 +914,18 @@
     </footer>
   </div>
 
-  <!-- スポット詳細モーダル（写真付き） -->
+  <!-- スポット詳細モーダル -->
   <div class="modal-overlay" id="spot-modal" onclick="closeModalOnBg(event, 'spot-modal')">
     <div class="modal-card">
       <button class="modal-close" onclick="closeModal('spot-modal')">&times;</button>
-      <span class="spot-tag" id="modal-spot-tag">SPOT 01</span>
-      <h3 class="font-title-pop" id="modal-spot-title" style="font-size:18px; color:var(--water-dark); margin:4px 0;"></h3>
+      <span id="modal-spot-tag" style="display:inline-block; background:var(--water-main); color:#fff; border-radius:99px; font-size:11px; font-weight:900; padding:2px 10px;">SPOT 01</span>
+      <h3 class="font-title-pop" id="modal-spot-title" style="font-size:18px; color:var(--ink); margin:6px 0 2px;"></h3>
       <img id="modal-spot-photo" class="modal-photo" src="" alt="" onerror="this.style.display='none'">
-      <p id="modal-spot-desc" style="font-size:13px; color:var(--text-main); margin-bottom:10px;"></p>
-      <div style="background:var(--water-bg); padding:10px; border-radius:12px; font-size:12px;">
-        <p><strong>📍 エリア・場所：</strong><span id="modal-spot-place"></span></p>
-        <p style="margin-top:4px;"><strong>🕒 営業時間・目安：</strong><span id="modal-spot-hours"></span></p>
-        <p style="margin-top:4px;"><strong>💧 獲得状況：</strong><span id="modal-spot-status"></span></p>
+      <p id="modal-spot-desc" style="font-size:13px; color:var(--ink); margin-bottom:10px;"></p>
+      <div style="background:var(--water-pale); padding:10px; border-radius:12px; font-size:12px;">
+        <p><strong>エリア・場所：</strong><span id="modal-spot-place"></span></p>
+        <p style="margin-top:4px;"><strong>営業時間・目安：</strong><span id="modal-spot-hours"></span></p>
+        <p style="margin-top:4px;"><strong>獲得状況：</strong><span id="modal-spot-status"></span></p>
       </div>
     </div>
   </div>
@@ -851,20 +934,20 @@
   <div class="modal-overlay" id="backup-modal" onclick="closeModalOnBg(event, 'backup-modal')">
     <div class="modal-card">
       <button class="modal-close" onclick="closeModal('backup-modal')">&times;</button>
-      <h3 class="font-title-pop" style="font-size:18px; color:var(--water-dark); margin-bottom:6px;">🔑 スタンプの引き継ぎ・復元</h3>
-      <p style="font-size:12px; color:var(--text-sub); margin-bottom:12px;">
+      <h3 class="font-title-pop" style="font-size:18px; color:var(--ink); margin-bottom:6px;">スタンプの引き継ぎ・復元</h3>
+      <p style="font-size:12px; color:var(--ink-sub); margin-bottom:12px;">
         別ブラウザで開いてしまった場合や機種変更時は、以下の「引き継ぎコード」でスタンプを復元できます。
       </p>
-      <div style="background:var(--water-bg); padding:10px; border-radius:12px; text-align:center; margin-bottom:12px;">
-        <div style="font-size:11px; color:var(--text-sub);">現在の引き継ぎコード</div>
-        <div id="my-restore-code" style="font-family:monospace; font-size:20px; font-weight:800; color:var(--water-dark); letter-spacing:0.1em; margin:4px 0;">SR-00-00</div>
-        <button onclick="copyRestoreCode()" style="background:var(--water-main); color:#fff; border:none; border-radius:99px; padding:5px 14px; font-size:11px; font-weight:700; cursor:pointer;">コードをコピー</button>
+      <div style="background:var(--water-pale); padding:10px; border-radius:12px; text-align:center; margin-bottom:12px;">
+        <div style="font-size:11px; font-weight:700; color:var(--ink-sub);">現在の引き継ぎコード</div>
+        <div id="my-restore-code" style="font-family:monospace; font-size:21px; font-weight:900; color:var(--water-dark); letter-spacing:0.1em; margin:4px 0;">SR-00-00</div>
+        <button onclick="copyRestoreCode()" style="background:var(--sun); color:var(--ink); border:none; border-radius:99px; padding:5px 14px; font-size:11px; font-weight:900; cursor:pointer;">コードをコピー</button>
       </div>
-      <div style="border-top:2px dashed var(--water-mid); padding-top:12px;">
-        <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">コードを入力して復元する</label>
+      <div style="border-top:1.5px dashed var(--earth-line); padding-top:12px;">
+        <label style="font-size:12px; font-weight:900; display:block; margin-bottom:4px;">コードを入力して復元する</label>
         <div style="display:flex; gap:6px;">
-          <input type="text" id="restore-input" placeholder="例: SR-03-28" style="flex:1; padding:8px 10px; border:2px solid var(--water-mid); border-radius:10px; font-family:monospace; font-size:14px; text-transform:uppercase;">
-          <button onclick="applyRestoreCode()" style="background:var(--forest-green); color:#fff; border:none; border-radius:10px; padding:0 16px; font-weight:700; font-size:13px; cursor:pointer;">復元</button>
+          <input type="text" id="restore-input" placeholder="例: SR-03-28" style="flex:1; padding:8px 10px; border:1.5px solid var(--water-mid); border-radius:10px; font-family:monospace; font-size:14px; text-transform:uppercase;">
+          <button onclick="applyRestoreCode()" style="background:var(--forest); color:#fff; border:none; border-radius:10px; padding:0 16px; font-weight:900; font-size:13px; cursor:pointer;">復元</button>
         </div>
       </div>
     </div>
@@ -875,11 +958,11 @@
     <div class="modal-card">
       <button class="modal-close" onclick="closeModal('reward-modal')">&times;</button>
       <div class="ticket-box">
-        <span style="background:var(--forest-green); color:#fff; font-size:11px; font-weight:900; padding:4px 12px; border-radius:99px;">全6箇所コンプリート達成！</span>
-        <h3 class="font-title-pop" style="font-size:20px; color:var(--water-dark); margin:10px 0 4px;">江府町 水のふるさと<br>記念特典チケット</h3>
-        <p style="font-size:12px; color:var(--text-sub);">引き換え窓口にてこの画面をご提示ください。<br>町特産の記念品と交換いたします。</p>
-        <div class="live-clock" id="live-clock">2026/12/03 13:56:00</div>
-        <p style="font-size:11px; color:var(--coral-accent); font-weight:700;">※スクリーンショットでの提示は無効となります</p>
+        <span style="background:var(--forest); color:#fff; font-size:11px; font-weight:900; padding:3px 12px; border-radius:99px;">全6箇所コンプリート達成！</span>
+        <h3 class="font-title-pop" style="font-size:20px; color:var(--ink); margin:10px 0 4px;">江府町 水のふるさと<br>記念特典チケット</h3>
+        <p style="font-size:12px; color:var(--ink-sub);">引き換え窓口にてこの画面をご提示ください。<br>町特産の記念品と交換いたします。</p>
+        <div class="live-clock" id="live-clock">2026/12/04 14:01:00</div>
+        <p style="font-size:11px; color:var(--coral); font-weight:900;">※スクリーンショットでの提示は無効となります</p>
       </div>
     </div>
   </div>
@@ -888,16 +971,13 @@
   <div id="toast"></div>
 
   <script>
-    // 江府町 スポットデータ定義
     const SPOTS = [
       {
         id: 'spot1',
         label: 'SPOT 01',
         name: '道の駅奥大山',
         photo: '道の駅.jpg',
-        fallbackBg: 'linear-gradient(135deg, #1BC2C7 0%, #0E8287 100%)',
         image: 'stamp-1.png',
-        icon: '🏔️',
         hint: '観光案内カウンター横',
         place: '江府町佐川908-3（国道181号沿い）',
         hours: '9:00〜17:30',
@@ -908,9 +988,7 @@
         label: 'SPOT 02',
         name: '江府町観光協会',
         photo: '観光協会.jpg',
-        fallbackBg: 'linear-gradient(135deg, #2FA36B 0%, #1F734B 100%)',
         image: 'stamp-2.png',
-        icon: '🗺️',
         hint: '窓口パンフレット棚横',
         place: '江府町江尾（JR江尾駅周辺）',
         hours: '8:30〜17:15',
@@ -921,9 +999,7 @@
         label: 'SPOT 03',
         name: 'スーパーえんちゃん',
         photo: 'えんちゃん.jpeg',
-        fallbackBg: 'linear-gradient(135deg, #F0A33A 0%, #C47A19 100%)',
         image: 'stamp-3.png',
-        icon: '🛒',
         hint: '入口掲示板ボード横',
         place: '江府町江尾エリア',
         hours: '9:00〜19:00',
@@ -934,9 +1010,7 @@
         label: 'SPOT 04',
         name: '愛ベルこうふ（江府町立図書館）',
         photo: '愛ベルこうふ.jpeg',
-        fallbackBg: 'linear-gradient(135deg, #3BA4D1 0%, #236F91 100%)',
         image: 'syamp-4.png',
-        icon: '📚',
         hint: '図書館エントランス受付前',
         place: '江府町江尾1717-1',
         hours: '10:00〜18:00（月曜休館）',
@@ -947,9 +1021,7 @@
         label: 'SPOT 05',
         name: 'エバーランド奥大山（木谷沢渓流）',
         photo: 'エバーランド.jpg',
-        fallbackBg: 'linear-gradient(135deg, #28A889 0%, #176E59 100%)',
         image: null,
-        icon: '🌿',
         hint: '渓流散策入口の案内板',
         place: '江府町御机（奥大山エリア）',
         hours: '9:00〜17:00（季節営業）',
@@ -960,9 +1032,7 @@
         label: 'SPOT 06',
         name: 'サントリー天然水 奥大山ブナの森工場',
         photo: 'サントリー奥大山.jpeg',
-        fallbackBg: 'linear-gradient(135deg, #17B3B8 0%, #0D7A7E 100%)',
         image: null,
-        icon: '💧',
         hint: 'ゲストハウス受付前',
         place: '江府町御机字笠良原1177',
         hours: '9:30〜16:30（要予約・休業日あり）',
@@ -975,7 +1045,6 @@
     const STORE_NAME = 'stamps';
     let collectedData = {};
 
-    // 1. アプリ内ブラウザ検知
     function checkInAppBrowser() {
       const ua = navigator.userAgent || navigator.vendor || window.opera;
       const isInApp = /Line\/|Instagram|FBAN|FBAV|Twitter|MicroMessenger/i.test(ua);
@@ -993,7 +1062,6 @@
       });
     }
 
-    // 2. 二重保存（LocalStorage + IndexedDB）
     function openIndexedDB() {
       return new Promise((resolve, reject) => {
         if (!window.indexedDB) return reject('No IndexedDB');
@@ -1046,7 +1114,6 @@
       } catch (e) {}
     }
 
-    // 3. 画面描画
     function renderBoard() {
       const grid = document.getElementById('stamp-grid');
       const nodes = document.getElementById('route-nodes');
@@ -1082,7 +1149,7 @@
             stampOverlayHtml = `
               <div class="ink-mark">
                 <span class="ink-top">江府町認定</span>
-                <span class="ink-icon">${spot.icon}</span>
+                <span class="ink-check">GET!</span>
                 <span class="ink-date">${collectedData[spot.id]}</span>
               </div>
             `;
@@ -1095,9 +1162,7 @@
         card.innerHTML = `
           <span class="spot-tag">${spot.label}</span>
           <div class="stamp-visual-box" id="circle-${spot.id}">
-            <div class="spot-photo-fallback" style="background: ${spot.fallbackBg};">
-              ${spot.icon}
-            </div>
+            <div class="spot-photo-fallback">KOFU</div>
             <img
               src="${nfcPhoto}"
               alt="${spot.name}"
@@ -1109,7 +1174,7 @@
             </div>
           </div>
           <div class="spot-name">${spot.name}</div>
-          <div class="spot-hint">${isCollected ? '💧 獲得済み（詳細を見る）' : '📍 ' + spot.hint}</div>
+          <div class="spot-hint">${isCollected ? '獲得済み・詳細を見る' : spot.hint}</div>
         `;
         grid.appendChild(card);
       });
@@ -1120,7 +1185,6 @@
       document.getElementById('reward-banner').style.display = (count === SPOTS.length) ? 'block' : 'none';
     }
 
-    // 4. 該当枠への自動スクロール → 1.0秒待機後に押印アニメーション
     async function collectStampWithAnimation(spotId) {
       const spot = SPOTS.find(s => s.id === spotId);
       if (!spot) return;
@@ -1164,7 +1228,7 @@
           void boardEl.offsetWidth;
           boardEl.classList.add('shake-effect');
 
-          showToast(`💧 「${spot.name}」のスタンプをゲット！`);
+          showToast(`「${spot.name}」のスタンプをゲット！`);
 
           setTimeout(() => {
             updatedCard.classList.remove('animate-slam', 'highlight-target');
@@ -1179,7 +1243,6 @@
       }, 1000);
     }
 
-    // 5. URLパラメータ処理
     function handleUrlParam() {
       const params = new URLSearchParams(window.location.search);
       const stampParam = params.get('stamp');
@@ -1190,7 +1253,6 @@
       }
     }
 
-    // 6. テスト用QRコード生成
     function renderTestQRs() {
       const container = document.getElementById('qr-test-grid');
       container.innerHTML = '';
@@ -1202,7 +1264,7 @@
         const targetUrl = `${baseUrl}?stamp=${spot.id}`;
 
         item.innerHTML = `
-          <strong style="font-size:11px; color:var(--water-dark); line-height:1.3;">${spot.label}<br>${spot.name}</strong>
+          <strong style="font-size:11px; color:var(--ink); line-height:1.3;">${spot.label}<br>${spot.name}</strong>
           <div class="qr-box" id="qr-${spot.id}"></div>
           <button class="btn-sim" onclick="collectStampWithAnimation('${spot.id}')">デモ用：ワンクリック押印</button>
         `;
@@ -1213,7 +1275,7 @@
             text: targetUrl,
             width: 92,
             height: 92,
-            colorDark: '#0E8287',
+            colorDark: '#007A85',
             colorLight: '#FFFFFF',
             correctLevel: QRCode.CorrectLevel.M
           });
@@ -1221,7 +1283,6 @@
       });
     }
 
-    // 7. 引き継ぎコード生成・復元
     function generateRestoreCode() {
       let mask = 0;
       SPOTS.forEach((spot, idx) => {
@@ -1272,7 +1333,6 @@
       showToast('スタンプの記録を復元しました！');
     }
 
-    // 8. モーダル・時計・リセット・トースト
     function openSpotModal(spot) {
       document.getElementById('modal-spot-tag').textContent = spot.label;
       document.getElementById('modal-spot-title').textContent = spot.name;
@@ -1340,7 +1400,6 @@
       setTimeout(() => el.classList.remove('show'), 3200);
     }
 
-    // 初期化
     window.addEventListener('DOMContentLoaded', async () => {
       checkInAppBrowser();
       await loadStamps();
